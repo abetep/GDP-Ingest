@@ -1,0 +1,14 @@
+# Núcleo (obligatorio): análisis de PDF y texto nativo.
+PyMuPDF>=1.23
+
+# --- Aceleradores OPCIONALES ---------------------------------------------
+# El pipeline funciona sin ellos degradando a reglas (doctrina del anexo:
+# "la IA acelera, nunca es requisito"). Instálalos para OCR real de escaneos
+# y fotos, y preproceso de imagen.
+#
+#   pip install pytesseract pillow      # fallback OCR (requiere binario tesseract)
+#   pip install opencv-python-headless  # preproceso de calidad (perspectiva, ruido)
+#   pip install paddleocr paddlepaddle  # motor OCR principal (tablas, sellos)
+
+# --- Desarrollo ----------------------------------------------------------
+# pip install pytest

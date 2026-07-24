@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gdp-ingest"
+version = "1.1.0"
+description = "Motor documental local: OCR adaptativo, extracción estructurada y gate de autonomía (prototipo del anexo GDP Ingest v1.1)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary — Confidencial" }
+dependencies = ["PyMuPDF>=1.23"]
+
+[project.optional-dependencies]
+ocr = ["pytesseract", "pillow"]
+image = ["opencv-python-headless"]
+dev = ["pytest"]
+
+[project.scripts]
+gdp-ingest = "gdp_ingest.cli:main"
+
+[tool.setuptools]
+packages = ["gdp_ingest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
