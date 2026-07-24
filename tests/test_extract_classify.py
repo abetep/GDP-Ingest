@@ -80,3 +80,27 @@ class TestExtract:
         extract.extract(doc)
         fiscal = next(f for f in doc.fields if f.name == "fiscal_id")
         assert fiscal.confidence > 0.9
+
+    # -- regresiones descubiertas con OCR real (Tesseract) ----------------
+    def test_invoice_number_not_from_facturacion(self):
+        # "factura" dentro de "facturacion" no debe capturar el residuo "cion".
+        doc = _doc_with_text(
+            "Periodo de facturacion: 15/06/2026 a 15/07/2026\n"
+            "FACTURA Nº: PMR-2026-04471"
+        )
+        extract.extract(doc)
+        inv = next(f for f in doc.fields if f.name == "invoice_number")
+        assert inv.value == "PMR-2026-04471"
+
+    def test_invoice_number_with_ocr_degraded_marker(self):
+        # Tesseract lee "Nº" como "N?": el marcador degradado debe tolerarse.
+        doc = _doc_with_text("FACTURA N?: PMR-2026-04471")
+        extract.extract(doc)
+        inv = next(f for f in doc.fields if f.name == "invoice_number")
+        assert inv.value == "PMR-2026-04471"
+
+    def test_invoice_number_never_captures_amount(self):
+        # "TOTAL FACTURA: 102,00" no es un número de factura.
+        doc = _doc_with_text("TOTAL FACTURA: 102,00 EUR")
+        extract.extract(doc)
+        assert not any(f.name == "invoice_number" for f in doc.fields)

@@ -45,8 +45,13 @@ _IBAN_RE = re.compile(r"\bES\d{2}(?:[ -]?\d{4}){5}\b")
 _DATE_RE = re.compile(
     r"\b(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})\b"
 )
+# El marcador "nº" llega degradado por OCR como "n?", "n°" o "no."; el
+# lookahead del grupo exige letra, guion, barra o 4+ dígitos seguidos para no
+# capturar importes cortos ("TOTAL FACTURA: 102,00" no es un nº de factura).
 _INVOICE_NO_RE = re.compile(
-    r"(?:factura|n[ºo\.]{1,3}\s*factura|invoice)\s*[:#nº]*\s*([A-Z0-9][A-Z0-9\-/]{2,20})",
+    r"(?:n[ºo°?.]{0,3}\s*factura|factura|invoice)\b"
+    r"\s*(?:n[ºo°?.]{0,3})?\s*[:#]?\s*"
+    r"((?=[A-Z0-9/-]*(?:[A-Z/-]|\d{4}))[A-Z0-9][A-Z0-9/-]{2,20})",
     re.I,
 )
 
