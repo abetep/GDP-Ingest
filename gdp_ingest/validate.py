@@ -50,6 +50,16 @@ def validate(document: Document) -> Document:
             message="tipo de IVA plausible" if rate_ok
                     else "tipo de IVA fuera de 0/4/10/21%",
         ))
+    elif base is not None and total is not None:
+        # Sin IVA extraído no hay cuadre completo, pero la base nunca puede
+        # superar el total (el IVA no es negativo). Caza lecturas de OCR
+        # infladas — p. ej. una foto de móvil que convierte 17,18 en 117.
+        ok = base <= total + 0.02
+        issues.append(ValidationIssue(
+            rule="base_no_superior_total",
+            severity="error" if not ok else "info", ok=ok,
+            message=(f"base({base}) {'≤' if ok else '>'} total({total})"),
+        ))
 
     # 2. Identificador fiscal.
     fiscal = get("fiscal_id")

@@ -41,6 +41,16 @@ class TestValidate:
         assert "cuadre_impuestos" in failed
         assert "cif_nif" in failed
 
+    def test_base_greater_than_total_without_vat_is_hard_error(self):
+        # Foto de móvil: OCR leyó "Base imponible: 117" (real: 17,18) y no
+        # extrajo IVA. Sin cuadre completo, base > total debe ser error duro.
+        doc = _invoice(
+            "TICKET del super\nCIF: A28164754\nFecha: 22/07/2026\n"
+            "Base imponible: 117,00\nTOTAL: 18,90"
+        )
+        failed = {i.rule for i in doc.validations if not i.ok}
+        assert "base_no_superior_total" in failed
+
 
 class TestGate:
     def test_valid_invoice_auto_at_a2(self):
