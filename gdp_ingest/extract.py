@@ -55,10 +55,12 @@ _INVOICE_NO_RE = re.compile(
     re.I,
 )
 
+# \b en las etiquetas: "iva" no debe casar dentro de "oliva" ni "base" dentro
+# de otra palabra — bug real observado con OCR de fotos de móvil.
 _LABELLED_AMOUNT = {
-    "base": re.compile(r"base\s*(?:imponible)?\s*[:\s]\s*([\d.,]+)", re.I),
-    "vat": re.compile(r"(?:i\.?v\.?a\.?|cuota)\s*(?:\d{1,2}%?)?\s*[:\s]\s*([\d.,]+)", re.I),
-    "total": re.compile(r"total\s*(?:factura|a\s*pagar)?\s*[:\s]\s*([\d.,]+)", re.I),
+    "base": re.compile(r"\bbase\s*(?:imponible)?\s*[:\s]\s*([\d.,]+)", re.I),
+    "vat": re.compile(r"\b(?:i\.?v\.?a\.?|cuota)\s*(?:\d{1,2}\s*%?)?\s*[:\s]\s*([\d.,]+)", re.I),
+    "total": re.compile(r"\btotal\s*(?:factura|a\s*pagar)?\s*[:\s]\s*([\d.,]+)", re.I),
 }
 
 

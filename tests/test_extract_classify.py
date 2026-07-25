@@ -104,3 +104,11 @@ class TestExtract:
         doc = _doc_with_text("TOTAL FACTURA: 102,00 EUR")
         extract.extract(doc)
         assert not any(f.name == "invoice_number" for f in doc.fields)
+
+    def test_vat_not_matched_inside_oliva(self):
+        # Foto de móvil: "Aceite oliva 11" no debe producir vat=11 — el
+        # patrón de IVA no puede casar dentro de otra palabra.
+        doc = _doc_with_text("Aceite oliva 1L    8,95\nIVA: 1,72\nTOTAL: 18,90")
+        extract.extract(doc)
+        vat = next(f for f in doc.fields if f.name == "vat")
+        assert vat.value == 1.72
