@@ -96,6 +96,7 @@ class Page:
     blocks: list[TextBlock] = field(default_factory=list)
     quality_score: float = 1.0
     quality_notes: list[str] = field(default_factory=list)
+    corrected_image_path: Optional[str] = None  # derivado del paso CALIDAD
     width: float = 0.0
     height: float = 0.0
 

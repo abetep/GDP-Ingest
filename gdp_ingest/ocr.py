@@ -18,12 +18,34 @@ from __future__ import annotations
 from .models import Document, OCREngine, Page, PageNature
 
 
+# Si PaddleOCR falla una vez (p. ej. sin modelos por red restringida), no se
+# reintenta en cada página: el documento entero degrada al siguiente motor.
+_PADDLE_UNAVAILABLE = False
+
+
 def _try_paddle(page: Page, pil_image) -> bool:  # pragma: no cover - opcional
+    global _PADDLE_UNAVAILABLE
+    if _PADDLE_UNAVAILABLE:
+        return False
     try:
         from paddleocr import PaddleOCR  # type: ignore
     except Exception:
+        _PADDLE_UNAVAILABLE = True
         return False
-    try:
+    try:  # API 3.x: predict() sobre array/ruta, resultado con rec_texts.
+        import numpy as np  # type: ignore
+
+        engine = PaddleOCR(lang="es", use_doc_orientation_classify=False,
+                           use_doc_unwarping=False,
+                           use_textline_orientation=False)
+        results = engine.predict(np.array(pil_image.convert("RGB")))
+        lines = [t for r in results for t in r["rec_texts"]]
+        page.text = "\n".join(lines)
+        page.engine = OCREngine.PADDLE
+        return True
+    except Exception:
+        pass
+    try:  # API 2.x: ocr() clásico.
         engine = PaddleOCR(use_angle_cls=True, lang="es", show_log=False)
         result = engine.ocr(pil_image, cls=True)
         lines = [ln[1][0] for block in result for ln in block]
@@ -31,6 +53,7 @@ def _try_paddle(page: Page, pil_image) -> bool:  # pragma: no cover - opcional
         page.engine = OCREngine.PADDLE
         return True
     except Exception:
+        _PADDLE_UNAVAILABLE = True
         return False
 
 
@@ -48,27 +71,18 @@ def _try_tesseract(page: Page, pil_image) -> bool:  # pragma: no cover - opciona
         return False
 
 
-def _render_page_image(document: Document, page: Page):  # pragma: no cover
-    """Rasteriza la página a imagen PIL a 300–400 DPI para el OCR."""
-    try:
-        import fitz  # type: ignore
-        from PIL import Image  # type: ignore
-    except Exception:
-        return None
-    if document.mime != "application/pdf":
+def _page_image(document: Document, page: Page):  # pragma: no cover
+    """Imagen para el OCR: el derivado corregido por CALIDAD si existe."""
+    if page.corrected_image_path:
         try:
-            return Image.open(document.source_path)
+            from PIL import Image  # type: ignore
+
+            return Image.open(page.corrected_image_path)
         except Exception:
-            return None
-    try:
-        doc = fitz.open(document.source_path)
-        fpage = doc.load_page(page.number - 1)
-        pix = fpage.get_pixmap(dpi=350)
-        img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-        doc.close()
-        return img
-    except Exception:
-        return None
+            pass
+    from .imaging import render_page_image
+
+    return render_page_image(document, page)
 
 
 def run_ocr(document: Document) -> Document:
@@ -79,7 +93,7 @@ def run_ocr(document: Document) -> Document:
         if page.nature in (PageNature.EMPTY,):
             continue
 
-        image = _render_page_image(document, page)
+        image = _page_image(document, page)
         if image is not None:
             if _try_paddle(page, image):
                 continue

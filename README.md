@@ -79,7 +79,7 @@ Orquestado por `gdp_ingest/pipeline.py`, un paso por módulo:
 |---|------|--------|----------|
 | 1 | **Ingesta** | `ingest.py` | SHA-256, MIME real por firma de bytes, `pii_flag`, canal |
 | 2 | **Análisis** | `analyze.py` | PyMuPDF decide naturaleza de página: digital / escaneada / híbrida / baja calidad |
-| 3 | **Calidad** | `quality.py` | Preproceso OpenCV (opcional) de fotos y páginas degradadas |
+| 3 | **Calidad** | `quality.py` | Detección de documento, corrección de perspectiva y normalización de iluminación (OpenCV, opcional) |
 | 4 | **OCR** | `ocr.py` | Texto nativo → PaddleOCR → Tesseract → **reglas** (degradado) |
 | 5 | **Clasificar** | `classify.py` | Tipo documental + emisor por reglas ponderadas, con confianza 0–1 |
 | 6 | **Extraer** | `extract.py` | CIF/NIF, fechas, importes (base/IVA/total), IBAN, nº factura |
@@ -112,6 +112,13 @@ texto nativo y todo lo demás cae al modo reglas, exactamente como exige el
 anexo cuando "la GPU cae". Instalar `pytesseract`/`paddleocr`/`opencv` activa
 los motores reales de OCR e imagen sin cambiar una línea del pipeline: el import
 es perezoso y tolerante a fallos.
+
+Con OpenCV instalado, el paso CALIDAD hace preproceso real sobre fotos: detecta
+el papel en la escena, corrige la perspectiva y normaliza la iluminación antes
+del OCR. En pruebas con fotos de móvil (vía WhatsApp), este paso es la
+diferencia entre perder la columna de importes y extraerla íntegra. Si PaddleOCR
+está instalado pero no puede descargar modelos (red restringida), el motor cae a
+Tesseract sin reintentos por página.
 
 ## Correspondencia con el anexo
 
